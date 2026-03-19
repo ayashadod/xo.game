@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>XO ضد الكمبيوتر</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, sans-serif; text-align: center; }
+        body { background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .game { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        h2 { margin: 0 0 20px; color: #333; }
+        .score { display: flex; justify-content: space-around; margin: 20px 0; font-size: 1.2rem; }
+        .score span { font-weight: bold; color: #2c3e50; }
+        .board { display: grid; grid-template-columns: repeat(3, 100px); gap: 10px; margin: 20px 0; }
+        .cell { width: 100px; height: 100px; background: #ecf0f1; border-radius: 10px; font-size: 3rem; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #34495e; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.2s; }
+        .cell.win { background: #2ecc71; color: white; }
+        button { background: #3498db; color: white; border: none; padding: 15px 40px; font-size: 1.2rem; border-radius: 10px; cursor: pointer; margin-top: 20px; }
+        button:hover { background: #2980b9; }
+    </style>
+</head>
+<body>
+<div class="game">
+    <h2> XO  G A M E </h2>
+    <div class="score">
+        <div>أنت: <span id="playerScore">0</span></div>
+        <div>الكمبيوتر: <span id="computerScore">0</span></div>
+    </div>
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+    <button id="restart">🔄 العب مرة أخرى</button>
+</div>
+
+<script>
+    let board = ['', '', '', '', '', '', '', '', ''];
+    let currentPlayer = ''; // 'X' or 'O' (اللاعب)
+    let computer = '';
+    let gameActive = false;
+    let playerWins = 0, computerWins = 0;
+
+    const cells = document.querySelectorAll('.cell');
+    const playerScoreSpan = document.getElementById('playerScore');
+    const computerScoreSpan = document.getElementById('computerScore');
+    const restartBtn = document.getElementById('restart');
+
+    // بداية اللعبة: اختيار X أو O
+    function startGame() {
+        let choice;
+        do {
+            choice = prompt('اختر X أو O:', 'X').toUpperCase();
+        } while (choice !== 'X' && choice !== 'O');
+        
+        currentPlayer = choice;
+        computer = (currentPlayer === 'X') ? 'O' : 'X';
+        gameActive = true;
+        board = ['', '', '', '', '', '', '', '', ''];
+        cells.forEach(cell => {
+            cell.textContent = '';
+            cell.classList.remove('win');
+        });
+        
+        // إذا اختار O، الكمبيبير (X) يبدأ أولاً
+        if (currentPlayer === 'O') {
+            computerMove();
+        }
+    }
+
+    // فحص الفائز
+    function checkWinner() {
+        const winPatterns = [
+            [0,1,2], [3,4,5], [6,7,8],
+            [0,3,6], [1,4,7], [2,5,8],
+            [0,4,8], [2,4,6]
+        ];
+        for (let pattern of winPatterns) {
+            const [a,b,c] = pattern;
+            if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                return { winner: board[a], pattern: pattern };
+            }
+        }
+        if (board.every(cell => cell !== '')) return { winner: 'draw', pattern: null };
+        return null;
+    }
+
+    // تحديث الواجهة بعد الفوز
+    function handleGameOver(result) {
+        if (result.winner === currentPlayer) {
+            playerWins++;
+            playerScoreSpan.textContent = playerWins;
+            alert('🎉 فزت!');
+        } else if (result.winner === computer) {
+            computerWins++;
+            computerScoreSpan.textContent = computerWins;
+            alert('💻 الكمبيوتر فاز!');
+        } else if (result.winner === 'draw') {
+            alert('🤝 تعادل!');
+        }
+        
+        if (result.pattern) {
+            result.pattern.forEach(i => cells[i].classList.add('win'));
+        }
+        gameActive = false;
+    }
+
+    // حركة الكمبيوتر (راندوم)
+    function computerMove() {
+        if (!gameActive) return;
+        const emptyIndices = board.reduce((acc, cell, i) => cell === '' ? [...acc, i] : acc, []);
+        if (emptyIndices.length === 0) return;
+        
+        const randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+        board[randomIndex] = computer;
+        cells[randomIndex].textContent = computer;
+        
+        const result = checkWinner();
+        if (result) handleGameOver(result);
+    }
+
+    // حركة اللاعب
+    function playerMove(index) {
+        if (!gameActive || board[index] !== '') return;
+        
+        board[index] = currentPlayer;
+        cells[index].textContent = currentPlayer;
+        
+        const result = checkWinner();
+        if (result) {
+            handleGameOver(result);
+        } else {
+            computerMove(); // دور الكمبيوتر بعد اللاعب
+        }
+    }
+
+    // النقر على الخلية
+    cells.forEach(cell => {
+        cell.addEventListener('click', () => {
+            playerMove(parseInt(cell.dataset.index));
+        });
+    });
+
+    // إعادة اللعب
+    restartBtn.addEventListener('click', () => {
+        startGame();
+    });
+
+    // تشغيل اللعبة لأول مرة
+    startGame();
+</script>
+</body>
+</html>
